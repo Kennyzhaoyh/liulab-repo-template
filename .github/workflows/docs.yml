@@ -5,7 +5,7 @@
 # `gh-pages`. See `docs/adr/0001-docs-site-on-zensical.md`.
 #
 # The pull request already builds the site (the `docs-build` step in `ci.yml`). This workflow adds
-# only the publish, so it runs on `main` and nowhere else.
+# only the publish and a check that GitHub Pages serves it, so it runs on `main` and nowhere else.
 name: docs
 
 on:
@@ -47,3 +47,24 @@ jobs:
           # `gh-pages` holds built output and no history anyone reads: one commit,
           # replaced whole each deploy. This is what `mkdocs gh-deploy --force` did.
           force_orphan: true
+
+  # The push succeeds whether or not GitHub Pages serves `gh-pages`, so the deploy alone stays
+  # green over a site that answers 404. A job of its own because it uses no pixi: it reads a
+  # repo setting, which no laptop task could. A skipped deploy skips it.
+  pages:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    steps:
+      - name: Fail unless GitHub Pages serves gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if reply=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then exit 0; fi
+          if [[ $reply == *"HTTP 404"* ]]; then
+            echo "::error title=GitHub Pages is off::Nothing serves the site this run published. Turn Pages on, then re-run this workflow: gh api --method POST repos/$GITHUB_REPOSITORY/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'"
+          else
+            echo "::error title=Could not read the Pages setting::$reply"
+          fi
+          exit 1

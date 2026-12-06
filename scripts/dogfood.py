@@ -290,10 +290,11 @@ def check_changelog(stage: Path) -> list[str]:
 
 
 def check_next_steps(rung: Rung, output: str) -> list[str]:
-    """Read the checklist `init_repo.py` printed: both repo-settings commands, filled in.
+    """Read the checklist `init_repo.py` printed: the three repo-settings commands, filled in.
 
-    Neither one is in the tree, so no other check here can see them — the labels and the ruleset
-    are GitHub state, and the checklist is the part of that this repo owns. The required checks
+    None of them is in the tree, so no other check here can see them — the labels, the ruleset
+    and Pages are GitHub state, and the checklist is the part of that this repo owns. Pages must
+    serve `gh-pages`, the branch `docs.yml` publishes to. The required checks
     are read back out of the command rather than matched as one literal string, because what
     can drift is the LIST: a ruleset naming a job that never reports makes every pull request
     in that repo unmergeable.
@@ -304,6 +305,10 @@ def check_next_steps(rung: Rung, output: str) -> list[str]:
         problems.append(f"the checklist does not hand over `{LABEL_COMMAND} {slug}`")
     if f"repos/{slug}/rulesets" not in output:
         problems.append(f"the checklist does not hand over a ruleset command for {slug}")
+    if f"repos/{slug}/pages" not in output or "source[branch]=gh-pages" not in output:
+        problems.append(
+            f"the checklist does not hand over a command that serves `gh-pages` for {slug}"
+        )
     contexts = re.findall(r'"context":\s*"([^"]+)"', output)
     if contexts != REQUIRED_CHECKS:
         problems.append(
