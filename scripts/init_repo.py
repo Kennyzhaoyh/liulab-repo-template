@@ -1335,7 +1335,7 @@ def ruleset_body(checks: Sequence[str]) -> str:
 def next_steps(identity: Identity, tag: str | None, *, pushed: bool) -> list[str]:
     """List what is left for a person to do, including the parts that are not in this repo.
 
-    The last two steps are GitHub state rather than tree state, so they are handed over as
+    The last three steps are GitHub state rather than tree state, so they are handed over as
     COMMANDS with this repo's own owner and name already in them. This script prints them and
     does not run them: it shells out to `git` alone and reaches the network only under `--push`,
     and calling `gh` here would buy a pure-local script an external tool, an unauthenticated
@@ -1363,8 +1363,11 @@ def next_steps(identity: Identity, tag: str | None, *, pushed: bool) -> list[str
         f"gh api --method POST repos/{identity.owner}/{identity.repo}/rulesets --input -"
     )
     steps.append(
-        "If this repo is public, turn on GitHub Pages for the `gh-pages` branch to publish the "
-        "site. A private repo skips the deploy."
+        "If this repo is public, turn on GitHub Pages once the first `docs` run has pushed "
+        "`gh-pages`. That run fails until you do, and prints this command. A private repo skips "
+        "the deploy:\n"
+        f"gh api --method POST repos/{identity.owner}/{identity.repo}/pages "
+        "-f 'source[branch]=gh-pages' -f 'source[path]=/'"
     )
     return steps
 

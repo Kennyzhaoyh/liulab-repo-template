@@ -179,6 +179,12 @@ sets one.
 
 ### Fixed
 
+- A public repo whose site GitHub Pages does not serve now fails its `docs` run. The deploy
+  pushes `gh-pages` whether or not Pages is on, so a site that answered 404 could sit under a
+  green run. A second job reads the Pages setting after the deploy. When Pages is off, or serves
+  a source other than the root of `gh-pages`, it fails with the one command that fixes it. A new
+  repo's first `docs` run therefore fails until that command is run. The closing checklist now hands over the same command. A repo made
+  earlier can copy the `pages` job from `docs.yml` in this one.
 - The `vale` task no longer fails at random while ruff writes its cache beside it. vale walked
   the whole tree, so a file another step renamed during the walk stopped it with exit 2. Its
   `--glob` skip list only chose which files it linted, never where it walked. It now lints the
